@@ -1,29 +1,253 @@
-#!/usr/bin/env bash
-# Launch the original Psiphon Windows client (full GUI) under Wine.
-set -euo pipefail
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Psiphon for Linux - graphical control panel for the tunnel core."""
+import json
+import os
+import sys
+import subprocess
+from PyQt5 import QtCore, QtGui, QtWidgets
 
-EXE_SRC="/usr/share/psiphon/psiphon3.exe"
-PREFIX="${XDG_DATA_HOME:-$HOME/.local/share}/psiphon"
-APPDIR="$PREFIX/drive_c/Psiphon"
+BIN = "/usr/lib/psiphon/psiphon-tunnel-core"
+SYSTEM_CONFIG = "/etc/psiphon/psiphon.config"
+USER_CONFIG_DIR = os.path.expanduser("~/.config/psiphon")
+USER_CONFIG = os.path.join(USER_CONFIG_DIR, "psiphon.config")
+DATA_DIR = os.path.expanduser("~/.local/share/psiphon")
 
-if [ ! -f "$EXE_SRC" ]; then
-  echo "Psiphon (psiphon3.exe) not found at $EXE_SRC. Reinstall the package." >&2
-  exit 1
-fi
-if ! command -v wine >/dev/null 2>&1; then
-  echo "Wine is required to run the Psiphon GUI. Install it with: sudo apt install wine" >&2
-  exit 1
-fi
+DEFAULT_CONFIG = {
+    "LocalHttpProxyPort": 8081,
+    "LocalSocksProxyPort": 1081,
+    "EgressRegion": "",
+    "PropagationChannelId": "24BCA4EE20BEB92C",
+    "SponsorId": "721AE60D76700F5A",
+    "RemoteServerListDownloadFilename": "remote_server_list",
+    "RemoteServerListDownloadedFilename": "remote_server_list_downloaded",
+}
 
-mkdir -p "$PREFIX"
-export WINEPREFIX="$PREFIX"
 
-# First-run: initialise the prefix and stage the exe in a writable location.
-if [ ! -f "$APPDIR/psiphon3.exe" ]; then
-  wineboot --init >/dev/null 2>&1 || true
-  mkdir -p "$APPDIR"
-  cp "$EXE_SRC" "$APPDIR/psiphon3.exe"
-fi
+def ensure_user_config():
+    os.makedirs(USER_CONFIG_DIR, exist_ok=True)
+    os.makedirs(DATA_DIR, exist_ok=True)
+    if not os.path.exists(USER_CONFIG):
+        src = SYSTEM_CONFIG if os.path.exists(SYSTEM_CONFIG) else None
+        if src:
+            try:
+                with open(src) as f:
+                    data = f.read()
+                with open(USER_CONFIG, "w") as f:
+                    f.write(data)
+                return
+            except OSError:
+                pass
+        with open(USER_CONFIG, "w") as f:
+            json.dump(DEFAULT_CONFIG, f, indent=2)
 
-cd "$APPDIR"
-exec wine "$APPDIR/psiphon3.exe" "$@"
+
+def read_config():
+    ensure_user_config()
+    try:
+        with open(USER_CONFIG) as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return dict(DEFAULT_CONFIG)
+
+
+def write_config(cfg):
+    os.makedirs(USER_CONFIG_DIR, exist_ok=True)
+    with open(USER_CONFIG, "w") as f:
+        json.dump(cfg, f, indent=2)
+
+
+class PsiphonWindow(QtWidgets.QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Psiphon")
+        self.resize(460, 520)
+        self.process = None
+        self.regions = []
+
+        central = QtWidgets.QWidget()
+        self.setCentralWidget(central)
+        layout = QtWidgets.QVBoxLayout(central)
+
+        # Status
+        status_row = QtWidgets.QHBoxLayout()
+        self.status_dot = QtWidgets.QLabel("●")
+        self.status_dot.setStyleSheet("color: gray; font-size: 20px;")
+        self.status_label = QtWidgets.QLabel("Disconnected")
+        self.status_label.setStyleSheet("font-size: 16px; font-weight: bold;")
+        status_row.addWidget(self.status_dot)
+        status_row.addWidget(self.status_label)
+        status_row.addStretch()
+        layout.addLayout(status_row)
+
+        # Region selector
+        layout.addWidget(QtWidgets.QLabel("Egress region:"))
+        self.region_combo = QtWidgets.QComboBox()
+        self.region_combo.addItem("Auto (automatic)", "")
+        layout.addWidget(self.region_combo)
+
+        # Proxy info
+        info = QtWidgets.QGroupBox("Local proxy")
+        info_layout = QtWidgets.QFormLayout(info)
+        info_layout.addRow("HTTP/HTTPS:", QtWidgets.QLabel("127.0.0.1:8081"))
+        info_layout.addRow("SOCKS 4/5:", QtWidgets.QLabel("127.0.0.1:1081"))
+        layout.addWidget(info)
+
+        # Start/Stop
+        self.toggle_btn = QtWidgets.QPushButton("Start")
+        self.toggle_btn.setMinimumHeight(40)
+        self.toggle_btn.clicked.connect(self.toggle)
+        layout.addWidget(self.toggle_btn)
+
+        # Log
+        layout.addWidget(QtWidgets.QLabel("Log:"))
+        self.log_view = QtWidgets.QPlainTextEdit()
+        self.log_view.setReadOnly(True)
+        self.log_view.setMaximumBlockCount(500)
+        layout.addWidget(self.log_view, stretch=1)
+
+        self.load_config_into_ui()
+
+    def load_config_into_ui(self):
+        cfg = read_config()
+        region = cfg.get("EgressRegion", "") or ""
+        # ensure current selection present
+        self.region_combo.blockSignals(True)
+        # keep auto + discovered regions; rebuild base
+        self.region_combo.clear()
+        self.region_combo.addItem("Auto (automatic)", "")
+        if region and region not in [self.region_combo.itemData(i) for i in range(self.region_combo.count())]:
+            self.region_combo.addItem(region, region)
+        # select
+        idx = self.region_combo.findData(region)
+        if idx >= 0:
+            self.region_combo.setCurrentIndex(idx)
+        self.region_combo.blockSignals(False)
+        self.region_combo.currentIndexChanged.connect(self.on_region_changed)
+
+    def on_region_changed(self, _):
+        cfg = read_config()
+        cfg["EgressRegion"] = self.region_combo.currentData() or ""
+        write_config(cfg)
+
+    def append_log(self, text):
+        self.log_view.appendPlainText(text.rstrip())
+        # auto-scroll
+        sb = self.log_view.verticalScrollBar()
+        sb.setValue(sb.maximum())
+
+    def set_status(self, connected, text):
+        if connected:
+            self.status_dot.setStyleSheet("color: #2ecc71; font-size: 20px;")
+        else:
+            self.status_dot.setStyleSheet("color: gray; font-size: 20px;")
+        self.status_label.setText(text)
+
+    def toggle(self):
+        if self.process is not None and self.process.state() == QtCore.QProcess.Running:
+            self.stop()
+        else:
+            self.start()
+
+    def start(self):
+        ensure_user_config()
+        self.log_view.clear()
+        self.toggle_btn.setText("Starting...")
+        self.toggle_btn.setEnabled(False)
+        self.process = QtCore.QProcess(self)
+        self.process.setProcessChannelMode(QtCore.QProcess.MergedChannels)
+        self.process.readyReadStandardOutput.connect(self.on_output)
+        self.process.finished.connect(self.on_finished)
+        self.process.errorOccurred.connect(self.on_error)
+        args = ["-config", USER_CONFIG, "-dataRootDirectory", DATA_DIR]
+        self.process.start(BIN, args)
+        if not self.process.waitForStarted(5000):
+            self.append_log("Failed to start tunnel core.")
+            self.reset_button()
+            return
+        self.toggle_btn.setText("Stop")
+        self.toggle_btn.setEnabled(True)
+        self.set_status(False, "Connecting...")
+
+    def stop(self):
+        if self.process is not None:
+            self.process.terminate()
+            if not self.process.waitForFinished(5000):
+                self.process.kill()
+                self.process.waitForFinished(2000)
+        self.reset_button()
+        self.set_status(False, "Disconnected")
+
+    def reset_button(self):
+        self.toggle_btn.setText("Start")
+        self.toggle_btn.setEnabled(True)
+
+    def on_output(self):
+        if self.process is None:
+            return
+        data = self.process.readAllStandardOutput().data().decode("utf-8", "replace")
+        for line in data.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            self.append_log(line)
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            notice = obj.get("noticeType")
+            payload = obj.get("data", {}) or {}
+            if notice == "ListeningHttpProxyPort":
+                self.set_status(True, "Connected")
+            elif notice == "ListeningSocksProxyPort":
+                pass
+            elif notice == "AvailableEgressRegions":
+                regions = payload.get("regions", []) or []
+                self.regions = regions
+                cur = self.region_combo.currentData() or ""
+                self.region_combo.blockSignals(True)
+                # rebuild keeping Auto
+                self.region_combo.clear()
+                self.region_combo.addItem("Auto (automatic)", "")
+                for r in regions:
+                    code = r if isinstance(r, str) else (r.get("region") or r.get("code") or str(r))
+                    label = code
+                    self.region_combo.addItem(label, code)
+                idx = self.region_combo.findData(cur)
+                if idx < 0:
+                    idx = 0
+                self.region_combo.setCurrentIndex(idx)
+                self.region_combo.blockSignals(False)
+            elif notice == "Exiting":
+                self.set_status(False, "Disconnected")
+                self.reset_button()
+
+    def on_finished(self, code, status):
+        self.append_log(f"Process exited (code {code}).")
+        self.set_status(False, "Disconnected")
+        self.reset_button()
+        self.process = None
+
+    def on_error(self, err):
+        self.append_log(f"Process error: {err}")
+        self.set_status(False, "Error")
+        self.reset_button()
+
+    def closeEvent(self, event):
+        if self.process is not None and self.process.state() == QtCore.QProcess.Running:
+            self.process.terminate()
+            self.process.waitForFinished(3000)
+        event.accept()
+
+
+def main():
+    ensure_user_config()
+    app = QtWidgets.QApplication(sys.argv)
+    app.setApplicationName("Psiphon")
+    win = PsiphonWindow()
+    win.show()
+    sys.exit(app.exec_())
+
+
+if __name__ == "__main__":
+    main()

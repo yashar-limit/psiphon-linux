@@ -29,11 +29,6 @@ echo "== Installing binary =="
 mkdir -p /usr/lib/psiphon
 install -m 0755 "$TMP/$BIN" /usr/lib/psiphon/psiphon-tunnel-core
 
-echo "== Downloading Psiphon Windows client (GUI) =="
-curl -fL --retry 5 --retry-all-errors -o "$TMP/psiphon3.exe" "https://psiphon.ca/psiphon3.exe"
-mkdir -p /usr/share/psiphon
-install -m 0644 "$TMP/psiphon3.exe" /usr/share/psiphon/psiphon3.exe
-
 echo "== Installing config =="
 mkdir -p /etc/psiphon
 if [ ! -f /etc/psiphon/psiphon.config ]; then

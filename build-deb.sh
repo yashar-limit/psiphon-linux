@@ -15,19 +15,13 @@ trap 'rm -rf "$WORK"' EXIT
 
 mkdir -p "$WORK/$PKG/DEBIAN" "$WORK/$PKG/usr/bin" "$WORK/$PKG/usr/lib/psiphon" "$WORK/$PKG/etc/psiphon" \
   "$WORK/$PKG/etc/systemd/system" "$WORK/$PKG/usr/share/applications" \
-  "$WORK/$PKG/usr/share/icons/hicolor/256x256/apps" \
-  "$WORK/$PKG/usr/share/psiphon"
+  "$WORK/$PKG/usr/share/icons/hicolor/256x256/apps"
 
 echo "== Downloading Psiphon tunnel core =="
 curl -fL --retry 5 --retry-all-errors -o "$WORK/$BIN" "$BASE_URL/$BIN"
 chmod 0755 "$WORK/$BIN"
 install -m 0755 "$WORK/$BIN" "$WORK/$PKG/usr/lib/psiphon/psiphon-tunnel-core"
 
-echo "== Downloading Psiphon Windows client (GUI) =="
-GUI_BIN="psiphon3.exe"
-GUI_URL="https://psiphon.ca/psiphon3.exe"
-curl -fL --retry 5 --retry-all-errors -o "$WORK/$GUI_BIN" "$GUI_URL"
-install -m 0644 "$WORK/$GUI_BIN" "$WORK/$PKG/usr/share/psiphon/psiphon3.exe"
 
 install -m 0755 "$ROOT/psiphon" "$WORK/$PKG/usr/bin/psiphon"
 install -m 0755 "$ROOT/psiphon-gui" "$WORK/$PKG/usr/bin/psiphon-gui"
@@ -43,10 +37,10 @@ Section: net
 Priority: optional
 Architecture: $ARCH
 Maintainer: yashar-limit <yashar-limit@users.noreply.github.com>
-Depends: wine, wine32, ca-certificates
+Depends: python3, python3-pyqt5, ca-certificates
 Description: Psiphon circumvention tool for Linux
- Packages the official Psiphon Windows client (full GUI) run under Wine,
- plus the Linux tunnel core for headless/service use. Exposes a local
+ Native Linux GUI control panel for the official Psiphon tunnel core,
+ plus a headless console launcher and systemd service. Exposes a local
  HTTP (8081) and SOCKS (1081) proxy.
  .
  Upstream tunnel core: Psiphon-Labs/psiphon-tunnel-core-binaries (x86_64).

@@ -12,12 +12,10 @@ extracted with `wrestool`/`icotool`).
 
 ## What you get
 
-- The **original Psiphon graphical client** (Windows build) running under Wine — full GUI, region selection, connection status, etc.
-- `/usr/share/psiphon/psiphon3.exe` — the Psiphon Windows client (run via Wine)
-- `/usr/bin/psiphon-gui` — launcher for the graphical client
-- `/usr/lib/psiphon/psiphon-tunnel-core` — official Psiphon tunnel core (x86_64), for headless/service use
+- **Native Linux GUI** (`psiphon-gui`, PyQt5) — status, region selection, start/stop, proxy info and live log.
+- `/usr/lib/psiphon/psiphon-tunnel-core` — official Psiphon tunnel core (x86_64)
 - `/usr/bin/psiphon` — console launcher (runs the core with `/etc/psiphon/psiphon.config`)
-- `/etc/psiphon/psiphon.config` — config (edit `EgressRegion` to pick a country)
+- `/etc/psiphon/psiphon.config` — system config (edit `EgressRegion` to pick a country)
 - `psiphon.service` — optional systemd unit (headless)
 - A desktop entry + icon so Psiphon appears in the app menu
 
@@ -48,7 +46,8 @@ sudo bash install.sh
 Graphical client (recommended):
 
 - Click **Psiphon** in the app menu, or run `psiphon-gui`.
-- On first launch Wine initialises a private prefix (may take a few seconds).
+- Choose a region (or Auto), then click Start. The local proxy is exposed on
+  127.0.0.1:8081 (HTTP) and 127.0.0.1:1081 (SOCKS).
 
 Headless / background service:
 

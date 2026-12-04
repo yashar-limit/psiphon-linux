@@ -34,7 +34,6 @@ mkdir -p "$DATAROOT"
 
 # If a proxy is already listening, don't start a second instance.
 if (exec 3<>/dev/tcp/127.0.0.1/8081) 2>/dev/null; then
-  exec 3>&- 3<&- 2>/dev/null || true
   echo "========================================"
   echo "  Psiphon for Linux"
   echo "========================================"

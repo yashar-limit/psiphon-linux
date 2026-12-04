@@ -13,7 +13,8 @@ systemctl disable psiphon 2>/dev/null || true
 
 echo "== Removing files =="
 rm -f /etc/systemd/system/psiphon.service
-rm -f /usr/bin/psiphon /usr/bin/psiphon-tunnel-core
+rm -f /usr/bin/psiphon /usr/lib/psiphon/psiphon-tunnel-core
+rmdir /usr/lib/psiphon 2>/dev/null || true
 rm -f /usr/share/applications/psiphon.desktop
 rm -f /usr/share/icons/hicolor/256x256/apps/psiphon.png
 rm -rf /etc/psiphon

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 CONF="${PSIPHON_CONFIG:-/etc/psiphon/psiphon.config}"
-BIN="${PSIPHON_BIN:-/usr/bin/psiphon-tunnel-core}"
+BIN="${PSIPHON_BIN:-/usr/lib/psiphon/psiphon-tunnel-core}"
 
 if [ ! -x "$BIN" ]; then
   echo "psiphon-tunnel-core not found at $BIN. Run install.sh first." >&2

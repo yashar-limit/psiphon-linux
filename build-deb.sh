@@ -13,14 +13,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-mkdir -p "$WORK/$PKG/DEBIAN" "$WORK/$PKG/usr/bin" "$WORK/$PKG/etc/psiphon" \
+mkdir -p "$WORK/$PKG/DEBIAN" "$WORK/$PKG/usr/bin" "$WORK/$PKG/usr/lib/psiphon" "$WORK/$PKG/etc/psiphon" \
   "$WORK/$PKG/etc/systemd/system" "$WORK/$PKG/usr/share/applications" \
   "$WORK/$PKG/usr/share/icons/hicolor/256x256/apps"
 
 echo "== Downloading Psiphon tunnel core =="
 curl -fL --retry 5 --retry-all-errors -o "$WORK/$BIN" "$BASE_URL/$BIN"
 chmod 0755 "$WORK/$BIN"
-install -m 0755 "$WORK/$BIN" "$WORK/$PKG/usr/bin/psiphon-tunnel-core"
+install -m 0755 "$WORK/$BIN" "$WORK/$PKG/usr/lib/psiphon/psiphon-tunnel-core"
 
 install -m 0755 "$ROOT/psiphon" "$WORK/$PKG/usr/bin/psiphon"
 install -m 0644 "$ROOT/psiphon.config" "$WORK/$PKG/etc/psiphon/psiphon.config"

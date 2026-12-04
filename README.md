@@ -12,7 +12,7 @@ extracted with `wrestool`/`icotool`).
 
 ## What you get
 
-- `/usr/bin/psiphon-tunnel-core` — official Psiphon tunnel core (x86_64)
+- `/usr/lib/psiphon/psiphon-tunnel-core` — official Psiphon tunnel core (x86_64)
 - `/usr/bin/psiphon` — launcher (runs the core with `/etc/psiphon/psiphon.config`)
 - `/etc/psiphon/psiphon.config` — config (edit `EgressRegion` to pick a country)
 - `psiphon.service` — optional systemd unit

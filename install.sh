@@ -26,7 +26,8 @@ curl -fL --retry 5 --retry-all-errors -o "$TMP/$BIN" "$BASE_URL/$BIN"
 chmod 755 "$TMP/$BIN"
 
 echo "== Installing binary =="
-install -m 0755 "$TMP/$BIN" /usr/bin/psiphon-tunnel-core
+mkdir -p /usr/lib/psiphon
+install -m 0755 "$TMP/$BIN" /usr/lib/psiphon/psiphon-tunnel-core
 
 echo "== Installing config =="
 mkdir -p /etc/psiphon

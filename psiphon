@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
 # Launcher for Psiphon tunnel core on Linux.
-set -euo pipefail
+set -uo pipefail
 
 CONF="${PSIPHON_CONFIG:-/etc/psiphon/psiphon.config}"
 BIN="${PSIPHON_BIN:-/usr/lib/psiphon/psiphon-tunnel-core}"
 
+pause() {
+  if [ -t 0 ]; then
+    read -r -p "Press Enter to close..." _ || true
+  fi
+}
+
 if [ ! -x "$BIN" ]; then
   echo "psiphon-tunnel-core not found at $BIN. Run install.sh first." >&2
+  pause
   exit 1
 fi
 if [ ! -f "$CONF" ]; then
   echo "Config not found at $CONF." >&2
+  pause
   exit 1
 fi
 
@@ -24,5 +32,44 @@ else
 fi
 mkdir -p "$DATAROOT"
 
+# If a proxy is already listening, don't start a second instance.
+if (exec 3<>/dev/tcp/127.0.0.1/8081) 2>/dev/null; then
+  exec 3>&- 3<&- 2>/dev/null || true
+  echo "========================================"
+  echo "  Psiphon for Linux"
+  echo "========================================"
+  echo "A Psiphon instance is already running."
+  echo "  HTTP proxy:   127.0.0.1:8081"
+  echo "  SOCKS proxy:  127.0.0.1:1081"
+  echo "Stop it first if you want to restart."
+  pause
+  exit 0
+fi
+
+echo "========================================"
+echo "  Psiphon for Linux"
+echo "========================================"
+echo "Config:        $CONF"
+echo "Data dir:      $DATAROOT"
+echo "HTTP proxy:    127.0.0.1:8081"
+echo "SOCKS proxy:   127.0.0.1:1081"
+echo "----------------------------------------"
+echo "Starting tunnel core... (Ctrl+C to stop)"
+echo
+
 cd "$(dirname "$CONF")"
-exec "$BIN" -config "$CONF" -dataRootDirectory "$DATAROOT" "$@"
+
+set +e
+"$BIN" -config "$CONF" -dataRootDirectory "$DATAROOT" "$@"
+RC=$?
+set -e
+
+echo
+echo "----------------------------------------"
+if [ "$RC" -ne 0 ]; then
+  echo "Psiphon exited with code $RC."
+else
+  echo "Psiphon stopped."
+fi
+pause
+exit "$RC"

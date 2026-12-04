@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Launch the original Psiphon Windows client (full GUI) under Wine.
+set -euo pipefail
+
+EXE_SRC="/usr/share/psiphon/psiphon3.exe"
+PREFIX="${XDG_DATA_HOME:-$HOME/.local/share}/psiphon"
+APPDIR="$PREFIX/drive_c/Psiphon"
+
+if [ ! -f "$EXE_SRC" ]; then
+  echo "Psiphon (psiphon3.exe) not found at $EXE_SRC. Reinstall the package." >&2
+  exit 1
+fi
+if ! command -v wine >/dev/null 2>&1; then
+  echo "Wine is required to run the Psiphon GUI. Install it with: sudo apt install wine" >&2
+  exit 1
+fi
+
+mkdir -p "$PREFIX"
+export WINEPREFIX="$PREFIX"
+
+# First-run: initialise the prefix and stage the exe in a writable location.
+if [ ! -f "$APPDIR/psiphon3.exe" ]; then
+  wineboot --init >/dev/null 2>&1 || true
+  mkdir -p "$APPDIR"
+  cp "$EXE_SRC" "$APPDIR/psiphon3.exe"
+fi
+
+cd "$APPDIR"
+exec wine "$APPDIR/psiphon3.exe" "$@"

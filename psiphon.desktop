@@ -1,9 +1,9 @@
 [Desktop Entry]
 Name=Psiphon
-Comment=Circumvention proxy (Psiphon) - local HTTP/SOCKS proxy
-Exec=psiphon
+Comment=Circumvention proxy (Psiphon) - graphical client
+Exec=psiphon-gui
 Icon=psiphon
 Type=Application
 Categories=Network;
-Terminal=true
-StartupNotify=false
+Terminal=false
+StartupNotify=true

@@ -14,5 +14,15 @@ if [ ! -f "$CONF" ]; then
   exit 1
 fi
 
+# Writable directory for the core's persistent data (server lists, etc.).
+if [ -n "${PSIPHON_DATA:-}" ]; then
+  DATAROOT="$PSIPHON_DATA"
+elif [ "$(id -u)" -eq 0 ]; then
+  DATAROOT="/var/lib/psiphon"
+else
+  DATAROOT="${XDG_DATA_HOME:-$HOME/.local/share}/psiphon"
+fi
+mkdir -p "$DATAROOT"
+
 cd "$(dirname "$CONF")"
-exec "$BIN" -config "$CONF" "$@"
+exec "$BIN" -config "$CONF" -dataRootDirectory "$DATAROOT" "$@"

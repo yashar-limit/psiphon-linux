@@ -50,6 +50,8 @@ cat > "$WORK/$PKG/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
 mkdir -p /etc/psiphon
+mkdir -p /var/lib/psiphon
+chmod 0755 /var/lib/psiphon
 if command -v systemctl >/dev/null 2>&1; then
   systemctl daemon-reload >/dev/null 2>&1 || true
 fi

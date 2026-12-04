@@ -5,8 +5,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/etc/psiphon
-ExecStart=/usr/lib/psiphon/psiphon-tunnel-core -config /etc/psiphon/psiphon.config
+WorkingDirectory=/var/lib/psiphon
+StateDirectory=psiphon
+ExecStart=/usr/lib/psiphon/psiphon-tunnel-core -config /etc/psiphon/psiphon.config -dataRootDirectory /var/lib/psiphon
 Restart=on-failure
 RestartSec=5
 

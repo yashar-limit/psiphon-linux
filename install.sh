@@ -42,6 +42,8 @@ install -m 0755 "$SCRIPT_DIR/psiphon" /usr/bin/psiphon
 
 echo "== Installing systemd service =="
 install -m 0644 "$SCRIPT_DIR/psiphon.service" /etc/systemd/system/psiphon.service
+mkdir -p /var/lib/psiphon
+chmod 0755 /var/lib/psiphon
 systemctl daemon-reload || true
 
 echo "== Installing desktop entry & icon =="

@@ -22,6 +22,16 @@ Once running, Psiphon exposes a local proxy:
 - HTTP/HTTPS: `127.0.0.1:8081`
 - SOCKS 4/5:   `127.0.0.1:1081`
 
+## Download (.deb)
+
+A pre-built package is available on the [Releases](https://github.com/yashar-limit/psiphon-linux/releases) page.
+
+```bash
+wget https://github.com/yashar-limit/psiphon-linux/releases/latest/download/psiphon-linux_1.0.0_amd64.deb
+apt install ./psiphon-linux_1.0.0_amd64.deb
+systemctl enable --now psiphon
+```
+
 ## Install (Zorin OS / Ubuntu / Debian)
 
 ```bash

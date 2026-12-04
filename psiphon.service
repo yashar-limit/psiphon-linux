@@ -1,0 +1,14 @@
+[Unit]
+Description=Psiphon Tunnel Core (local HTTP/SOCKS proxy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/etc/psiphon
+ExecStart=/usr/bin/psiphon-tunnel-core -config /etc/psiphon/psiphon.config
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
